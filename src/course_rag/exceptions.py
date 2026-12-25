@@ -29,6 +29,10 @@ class IndexConfigurationMismatchError(CourseRAGError):
     """Raised when an index was built with incompatible settings."""
 
 
+class IndexCorruptedError(CourseRAGError):
+    """Raised when a persisted vector index cannot be read safely."""
+
+
 class QwenUnavailableError(CourseRAGError):
     """Raised when Alibaba Cloud Model Studio cannot serve a Qwen request."""
 

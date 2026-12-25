@@ -115,6 +115,8 @@ Copy-Item data\samples\*.txt data\source\
 
 文件内容和配置未变化时会直接复用现有索引。
 
+项目为 Chroma HNSW 设置了适合小规模课程资料的高同步阈值，并在复用前检查向量数量和可查询性，避免不完整索引被继续使用。如果曾由旧版本生成损坏索引，只需删除错误信息中指出的 `data/indexes/<corpus_id>` 目录后重新建库，课程原文件不会受影响。
+
 ### 4. 提问
 
 ```powershell

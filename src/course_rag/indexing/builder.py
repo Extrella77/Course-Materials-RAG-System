@@ -9,7 +9,7 @@ from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
 
 from course_rag.config import AppConfig
-from course_rag.exceptions import CourseRAGError
+from course_rag.exceptions import CourseRAGError, IndexCorruptedError
 from course_rag.indexing.embeddings import create_huggingface_embeddings
 from course_rag.indexing.manifest import (
     IndexedFile,
@@ -26,6 +26,9 @@ from course_rag.indexing.splitter import split_source_units
 from course_rag.loaders.base import sha256_file
 from course_rag.loaders.registry import DocumentLoaderRegistry
 from course_rag.models import Chunk
+
+INDEX_FORMAT_VERSION = 2
+HNSW_SYNC_THRESHOLD = 100_000
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,8 @@ class CorpusIndexBuilder:
             self.config.chunking.chunk_size,
             self.config.chunking.chunk_overlap,
             self.config.embedding.model_name,
+            index_format_version=INDEX_FORMAT_VERSION,
+            hnsw_sync_threshold=HNSW_SYNC_THRESHOLD,
         )
         index_path = self.config.paths.index_dir / corpus_id
         manifest_path = index_path / "manifest.json"
@@ -79,11 +84,17 @@ class CorpusIndexBuilder:
         if manifest_path.exists() and chunks_path.exists() and chroma_path.exists():
             manifest = read_manifest(manifest_path)
             chunks = read_chunks(chunks_path)
+            if manifest.chunk_count != len(chunks):
+                raise IndexCorruptedError(
+                    f"本地索引不完整：{index_path}。请删除该目录后重新执行 index。"
+                )
+            vector_store = self._open_vector_store(chroma_path, corpus_id, embeddings)
+            self._validate_vector_store(vector_store, chunks, index_path)
             return BuiltIndex(
                 manifest=manifest,
                 index_path=index_path,
                 chunks=chunks,
-                vector_store=self._open_vector_store(chroma_path, corpus_id, embeddings),
+                vector_store=vector_store,
                 reused=True,
             )
 
@@ -106,6 +117,7 @@ class CorpusIndexBuilder:
             metadatas=[chunk_metadata(chunk) for chunk in chunks],
             ids=[chunk.chunk_id for chunk in chunks],
         )
+        self._validate_vector_store(vector_store, chunks, index_path)
         manifest = create_manifest(
             corpus_id,
             indexed_files,
@@ -113,6 +125,8 @@ class CorpusIndexBuilder:
             self.config.chunking.chunk_overlap,
             self.config.embedding.model_name,
             len(chunks),
+            index_format_version=INDEX_FORMAT_VERSION,
+            hnsw_sync_threshold=HNSW_SYNC_THRESHOLD,
         )
         write_chunks(chunks_path, chunks)
         write_manifest(manifest_path, manifest)
@@ -128,4 +142,25 @@ class CorpusIndexBuilder:
             collection_name=f"course_{corpus_id}",
             persist_directory=str(chroma_path),
             embedding_function=embeddings,
+            collection_metadata={"hnsw:sync_threshold": HNSW_SYNC_THRESHOLD},
         )
+
+    @staticmethod
+    def _validate_vector_store(
+        vector_store: Chroma,
+        chunks: list[Chunk],
+        index_path: Path,
+    ) -> None:
+        try:
+            stored_count = vector_store._collection.count()
+            if stored_count != len(chunks):
+                raise ValueError(
+                    f"向量数量不一致：期望 {len(chunks)}，实际 {stored_count}"
+                )
+            if chunks and not vector_store.similarity_search_with_score(chunks[0].text, k=1):
+                raise ValueError("向量查询没有返回结果")
+        except Exception as exc:
+            raise IndexCorruptedError(
+                f"本地 Chroma 索引无法读取：{index_path}。"
+                "请删除该目录后重新执行 index；课程原始资料不会受影响。"
+            ) from exc

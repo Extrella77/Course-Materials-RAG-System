@@ -76,6 +76,8 @@ generation:
   request_timeout_seconds: 60
 ```
 
+Chroma 集合使用 `hnsw:sync_threshold=100000`。索引格式版本和同步阈值参与语料 ID 计算，配置变化时不会误复用旧索引；复用前还会校验片段数量、向量数量并执行一次最小查询。
+
 ## 4. 核心数据模型
 
 数据模型使用 Pydantic 定义。
