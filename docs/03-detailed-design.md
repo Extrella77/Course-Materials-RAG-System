@@ -258,7 +258,19 @@ Recall@K = Σ retrieved_relevant(q, K) / total_relevant(q) / |Q|
 
 资料外问题不进入检索命中指标，单独计算拒答率。
 
-### 11.4 运行产物
+### 11.4 回答验收
+
+`evaluate-answers` 对评估集中的全部问题执行完整问答。可回答问题用于统计正常回答率和
+来源覆盖率；`is_answerable=false` 的资料外问题用于统计拒答率。每条明细保存标准答案、
+实际答案、是否可回答、引用来源、检索耗时、生成耗时、总耗时和模型名称，便于人工复核。
+
+```text
+AnswerableResponseRate = 正常回答的可回答问题数 / 可回答问题数
+SourceCoverageRate = 正常回答且有系统引用的问题数 / 可回答问题数
+RefusalRate = 正确拒答的资料外问题数 / 资料外问题数
+```
+
+### 11.5 运行产物
 
 ```text
 data/outputs/<run_id>/
@@ -270,6 +282,16 @@ data/outputs/<run_id>/
 ```
 
 `compare` 命令会额外生成 `comparison_summary.csv`、`comparison_summary.json`、`comparison_item_results.csv` 和 `metrics_comparison.html`。
+
+回答验收生成：
+
+```text
+data/outputs/<answer_run_id>/
+├─ run_config.json
+├─ answer_results.csv
+├─ answer_summary.csv
+└─ answer_summary.json
+```
 
 ## 12. 页面与 CLI
 
@@ -283,6 +305,7 @@ course-rag index --source data/source
 course-rag query "问题" --strategy hybrid --top-k 3
 course-rag evaluate --dataset data/evaluation/questions.jsonl
 course-rag compare --dataset data/evaluation/questions.jsonl
+course-rag evaluate-answers --dataset data/evaluation/questions.jsonl
 ```
 
 命令失败返回非零退出码，并支持 JSON 输出。
@@ -319,6 +342,7 @@ course-rag compare --dataset data/evaluation/questions.jsonl
 - 从索引执行三种检索。
 - 固定假数据运行评估并核对报告。
 - Mock DeepSeek 完成问答，不消耗真实额度。
+- Mock 完整回答验收，核对来源覆盖率、拒答率和导出文件。
 
 ### 14.3 手工验收
 
