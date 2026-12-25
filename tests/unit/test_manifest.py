@@ -19,3 +19,11 @@ def test_corpus_id_changes_with_chunk_configuration() -> None:
     assert compute_corpus_id(files, 400, 80, "embedding") != compute_corpus_id(
         files, 600, 100, "embedding"
     )
+
+
+def test_corpus_id_changes_with_index_format() -> None:
+    files = [IndexedFile(file_name="a.txt", file_hash="a", size_bytes=1)]
+
+    assert compute_corpus_id(
+        files, 400, 80, "embedding", index_format_version=1
+    ) != compute_corpus_id(files, 400, 80, "embedding", index_format_version=2)

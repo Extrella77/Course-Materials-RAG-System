@@ -35,7 +35,7 @@
 ## 5. 自动化检查
 
 - Ruff 静态检查通过。
-- 42 项单元和集成测试通过（含 Streamlit 页面渲染、Qwen 适配和回答验收测试）。
+- 44 项单元和集成测试通过（含 Streamlit 页面渲染、Qwen 适配、索引健康检查和回答验收测试）。
 - 索引首次构建成功。
 - 无网络环境下能够从模型缓存和 Chroma 索引重新加载并评估。
 - 三种策略在同一次运行中完成比较，CSV、JSON、问题级明细和 HTML 对比图成功生成。
@@ -43,7 +43,8 @@
 - `scripts/validate_sample.ps1` 一键样例验收通过。
 - 在独立新建的 Python 3.12 虚拟环境中按 `requirements.txt` 从零安装成功，
   `pip check`、Ruff 和当时的 41 项测试均通过；验证完成后已删除临时环境。
-- Qwen4-Max 迁移后，Ruff、`pip check`、42 项测试和 `scripts/validate_sample.ps1` 再次通过。
+- Qwen4-Max 迁移及 Chroma HNSW 持久化修复后，Ruff、`pip check`、44 项测试和 `scripts/validate_sample.ps1` 再次通过。
+- 四份真实资料共生成 2751 个片段；新索引在独立 Python 进程中复用并完成 Flume、TCP 查询，未再出现 HNSW 加载错误。
 
 ## 6. 结果解释
 

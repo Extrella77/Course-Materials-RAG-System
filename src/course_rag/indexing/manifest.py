@@ -22,12 +22,14 @@ class IndexedFile(BaseModel):
 
 class IndexManifest(BaseModel):
     schema_version: int = 1
+    index_format_version: int = 1
     corpus_id: str
     created_at: datetime
     files: list[IndexedFile]
     chunk_size: int
     chunk_overlap: int
     embedding_model: str
+    hnsw_sync_threshold: int = 1000
     chunk_count: int = Field(ge=0)
     application_version: str = __version__
 
@@ -37,12 +39,16 @@ def compute_corpus_id(
     chunk_size: int,
     chunk_overlap: int,
     embedding_model: str,
+    index_format_version: int = 1,
+    hnsw_sync_threshold: int = 1000,
 ) -> str:
     payload = {
         "files": [item.model_dump() for item in sorted(files, key=lambda item: item.file_name)],
         "chunk_size": chunk_size,
         "chunk_overlap": chunk_overlap,
         "embedding_model": embedding_model,
+        "index_format_version": index_format_version,
+        "hnsw_sync_threshold": hnsw_sync_threshold,
     }
     serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
@@ -55,14 +61,18 @@ def create_manifest(
     chunk_overlap: int,
     embedding_model: str,
     chunk_count: int,
+    index_format_version: int = 1,
+    hnsw_sync_threshold: int = 1000,
 ) -> IndexManifest:
     return IndexManifest(
+        index_format_version=index_format_version,
         corpus_id=corpus_id,
         created_at=datetime.now(UTC),
         files=files,
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
         embedding_model=embedding_model,
+        hnsw_sync_threshold=hnsw_sync_threshold,
         chunk_count=chunk_count,
     )
 
