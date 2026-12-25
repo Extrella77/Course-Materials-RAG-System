@@ -149,7 +149,9 @@ class DocumentLoader(Protocol):
 - 统一换行符，合并连续空格，压缩多余空行，去掉首尾空白。
 - 不做繁简转换，避免改变原文。
 - 使用 LangChain `RecursiveCharacterTextSplitter` 和中文优先分隔符。
-- 切片在单个来源单元内完成，保证页码或段落来源稳定。
+- PDF 切片在单页来源单元内完成，不跨页合并。
+- DOCX/TXT 按同一文件连续处理，避免题目、“答：”与答案正文因段落边界断开。
+- DOCX/TXT 片段记录 `paragraph_start` 与 `paragraph_end`，引用显示原始段落范围。
 
 `chunk_id`：
 

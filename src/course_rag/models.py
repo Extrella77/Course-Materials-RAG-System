@@ -33,6 +33,12 @@ class Chunk(BaseModel):
     def locator(self) -> str:
         if self.page is not None:
             return f"第 {self.page} 页"
+        paragraph_start = self.metadata.get("paragraph_start")
+        paragraph_end = self.metadata.get("paragraph_end")
+        if isinstance(paragraph_start, int) and isinstance(paragraph_end, int):
+            if paragraph_start != paragraph_end:
+                return f"第 {paragraph_start}–{paragraph_end} 段"
+            return f"第 {paragraph_start} 段"
         if self.paragraph is not None:
             return f"第 {self.paragraph} 段"
         return "位置未知"
