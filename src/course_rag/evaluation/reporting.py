@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 
+from course_rag.evaluation.answer_runner import AnswerEvaluationResult
 from course_rag.evaluation.runner import EvaluationRunResult
 
 
@@ -168,4 +169,54 @@ def write_comparison_report(
         "item_csv": item_csv,
         "config_json": config_json,
         "chart_html": chart_html,
+    }
+
+
+def write_answer_evaluation_report(
+    result: AnswerEvaluationResult,
+    output_root: Path,
+    corpus_id: str,
+    run_config: dict | None = None,
+) -> dict[str, Path]:
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    summary = result.summary
+    output_dir = output_root / (
+        f"{timestamp}_{corpus_id}_answers_{summary.strategy}_k{summary.top_k}"
+    )
+    output_dir.mkdir(parents=True, exist_ok=False)
+
+    summary_json = output_dir / "answer_summary.json"
+    summary_csv = output_dir / "answer_summary.csv"
+    item_csv = output_dir / "answer_results.csv"
+    config_json = output_dir / "run_config.json"
+
+    summary_json.write_text(summary.model_dump_json(indent=2), encoding="utf-8")
+    pd.DataFrame([summary.model_dump()]).to_csv(
+        summary_csv, index=False, encoding="utf-8-sig"
+    )
+
+    records = []
+    for record in result.records:
+        row = record.model_dump()
+        row["cited_sources"] = json.dumps(row["cited_sources"], ensure_ascii=False)
+        records.append(row)
+    pd.DataFrame(records).to_csv(item_csv, index=False, encoding="utf-8-sig")
+
+    config_payload = {
+        "corpus_id": corpus_id,
+        "strategy": summary.strategy,
+        "top_k": summary.top_k,
+        **(run_config or {}),
+    }
+    config_json.write_text(
+        json.dumps(config_payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    return {
+        "output_dir": output_dir,
+        "summary_json": summary_json,
+        "summary_csv": summary_csv,
+        "item_csv": item_csv,
+        "config_json": config_json,
     }

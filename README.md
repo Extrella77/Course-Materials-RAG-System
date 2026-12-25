@@ -11,6 +11,7 @@
 - DeepSeek 有依据回答、来源引用和资料不足拒答。
 - JSONL 测试集批量评估。
 - Hit Rate@K、Recall@K、MRR@K、平均和 P95 耗时。
+- 有来源答案比例、资料外问题拒答率和问答总耗时验收。
 - CSV、JSON 和 HTML 图表报告。
 - Streamlit 中文界面和可脚本化 CLI。
 - 单元测试、集成测试和离线索引复用。
@@ -139,6 +140,19 @@ Copy-Item data\samples\*.txt data\source\
 
 该命令在同一语料、同一问题集和同一 Top-K 下运行三种策略，生成统一的对比 CSV、JSON、问题级明细和 HTML 图表。
 
+批量验证答案来源和资料外问题拒答行为：
+
+```powershell
+.\.venv\Scripts\course-rag.exe evaluate-answers `
+  --dataset data/evaluation/sample_questions.jsonl `
+  --strategy hybrid `
+  --top-k 3
+```
+
+该命令会为评估集中的每个问题执行一次完整问答，并生成
+`answer_summary.json`、`answer_summary.csv`、`answer_results.csv` 和
+`run_config.json`。运行前需要在本机配置有效的 DeepSeek Key。
+
 ### 6. 启动图形界面
 
 ```powershell
@@ -178,7 +192,8 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-当前自动化测试覆盖配置、加载器、切分、索引、三种检索、Prompt、引用、拒答、指标和报告。
+当前自动化测试覆盖配置、加载器、切分、索引、三种检索、Prompt、引用、拒答、
+检索指标、回答验收指标和报告。
 
 从仓库示例资料执行完整的离线样例验收：
 

@@ -294,5 +294,76 @@ def compare_command(
     _safe_run(run)
 
 
+@app.command("evaluate-answers")
+def evaluate_answers_command(
+    dataset: Annotated[
+        Path,
+        typer.Option("--dataset", help="包含可回答和资料外问题的 JSONL 评估集。"),
+    ] = Path("data/evaluation/sample_questions.jsonl"),
+    strategy: Annotated[
+        Literal["vector", "bm25", "hybrid"],
+        typer.Option("--strategy"),
+    ] = "hybrid",
+    top_k: Annotated[int, typer.Option("--top-k", min=1, max=20)] = 3,
+    config: Annotated[Path, typer.Option("--config")] = DEFAULT_CONFIG_PATH,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Evaluate sourced answers and refusals; calls DeepSeek once per question."""
+
+    def run() -> None:
+        from course_rag.evaluation.answer_runner import run_answer_evaluation
+        from course_rag.evaluation.dataset import load_evaluation_dataset
+        from course_rag.evaluation.reporting import write_answer_evaluation_report
+        from course_rag.generation.deepseek import DeepSeekGenerator
+        from course_rag.generation.service import QAService
+        from course_rag.runtime import build_runtime
+
+        settings = load_config(config)
+        runtime = build_runtime(settings)
+        items = load_evaluation_dataset(dataset)
+        service = QAService(
+            runtime.select(strategy),
+            DeepSeekGenerator(settings),
+        )
+        result = run_answer_evaluation(service, items, strategy, top_k)
+        paths = write_answer_evaluation_report(
+            result,
+            settings.paths.output_dir,
+            runtime.built_index.manifest.corpus_id,
+            run_config={
+                "dataset": str(dataset.resolve()),
+                "model": settings.runtime.deepseek_model,
+                "chunk_size": settings.chunking.chunk_size,
+                "chunk_overlap": settings.chunking.chunk_overlap,
+                "embedding_model": settings.embedding.model_name,
+            },
+        )
+
+        summary = result.summary
+        if as_json:
+            typer.echo(
+                json.dumps(
+                    {
+                        "summary": summary.model_dump(),
+                        "output_dir": str(paths["output_dir"]),
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return
+
+        typer.echo(f"策略：{summary.strategy}；Top-K：{summary.top_k}")
+        typer.echo(
+            f"可回答问题正常回答率：{summary.answerable_response_rate:.3f}；"
+            f"有来源答案比例：{summary.source_coverage_rate:.3f}；"
+            f"资料外问题拒答率：{summary.refusal_rate:.3f}"
+        )
+        typer.echo(f"平均问答总耗时：{summary.average_total_latency_ms:.2f} ms")
+        typer.echo(f"报告目录：{paths['output_dir']}")
+
+    _safe_run(run)
+
+
 if __name__ == "__main__":
     app()
