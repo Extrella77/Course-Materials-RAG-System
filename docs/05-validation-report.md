@@ -2,13 +2,13 @@
 
 ## 1. 验证范围
 
-本报告验证项目从资料读取、中文切分、本地 Embedding、持久化索引、三种检索到评估报告导出的完整链路。生成式问答未执行真实 DeepSeek 调用，因为仓库和当前环境不包含用户 API Key。
+本报告验证项目从资料读取、中文切分、本地 Embedding、持久化索引、三种检索到评估报告导出的完整链路。生成式问答未执行真实 Qwen 调用，因为仓库和当前环境不包含用户 API Key。
 
 ## 2. 环境
 
 - Python 3.12.10。
 - LangChain 1.7.1。
-- LangChain DeepSeek 1.2.1。
+- LangChain OpenAI 1.8.11（用于阿里云百炼 OpenAI 兼容接口）。
 - Chroma 1.5.9。
 - sentence-transformers 3.4.1。
 - Embedding：`BAAI/bge-small-zh-v1.5`，CPU。
@@ -26,23 +26,24 @@
 
 | 策略 | Hit Rate@3 | Recall@3 | MRR@3 | 平均检索耗时 |
 | --- | ---: | ---: | ---: | ---: |
-| Vector | 1.000 | 1.000 | 1.000 | 8.10 ms |
-| BM25Plus | 1.000 | 1.000 | 1.000 | 0.18 ms |
-| Hybrid RRF | 1.000 | 1.000 | 1.000 | 6.70 ms |
+| Vector | 1.000 | 1.000 | 1.000 | 7.78 ms |
+| BM25Plus | 1.000 | 1.000 | 1.000 | 0.20 ms |
+| Hybrid RRF | 1.000 | 1.000 | 1.000 | 8.29 ms |
 
 所有结果均高于项目验收线：Hit Rate@3 不低于 0.80、MRR@5 不低于 0.65、平均本地检索耗时不超过 2 秒。
 
 ## 5. 自动化检查
 
 - Ruff 静态检查通过。
-- 41 项单元和集成测试通过（含 Streamlit 页面渲染和回答验收测试）。
+- 42 项单元和集成测试通过（含 Streamlit 页面渲染、Qwen 适配和回答验收测试）。
 - 索引首次构建成功。
 - 无网络环境下能够从模型缓存和 Chroma 索引重新加载并评估。
 - 三种策略在同一次运行中完成比较，CSV、JSON、问题级明细和 HTML 对比图成功生成。
 - 回答验收的来源覆盖率、拒答率、耗时聚合和 CSV/JSON 导出已由 Mock 测试验证。
 - `scripts/validate_sample.ps1` 一键样例验收通过。
 - 在独立新建的 Python 3.12 虚拟环境中按 `requirements.txt` 从零安装成功，
-  `pip check`、Ruff 和 41 项测试均通过；验证完成后已删除临时环境。
+  `pip check`、Ruff 和当时的 41 项测试均通过；验证完成后已删除临时环境。
+- Qwen4-Max 迁移后，Ruff、`pip check`、42 项测试和 `scripts/validate_sample.ps1` 再次通过。
 
 ## 6. 结果解释
 
@@ -52,6 +53,6 @@
 
 ## 7. 尚待验证
 
-- 用户 DeepSeek API Key 的真实连通性。
+- 用户阿里云百炼 API Key 与 Qwen4-Max 的真实连通性。
 - 真实 API 回答质量、耗时和拒答率。
 - 真实课程资料上的检索指标。

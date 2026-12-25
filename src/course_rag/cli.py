@@ -42,7 +42,7 @@ def doctor(
     ] = False,
     check_api: Annotated[
         bool,
-        typer.Option("--check-api", help="执行一次最小 DeepSeek 请求，会消耗少量额度。"),
+        typer.Option("--check-api", help="执行一次最小 Qwen 请求，会消耗少量额度。"),
     ] = False,
 ) -> None:
     """Check local configuration without exposing the API key."""
@@ -61,14 +61,14 @@ def doctor(
             "output_dir": str(settings.paths.output_dir),
             "embedding_model": settings.embedding.model_name,
             "default_retrieval_strategy": settings.retrieval.strategy,
-            "deepseek_configured": settings.runtime.deepseek_configured,
-            "deepseek_model": settings.runtime.deepseek_model,
-            "deepseek_base_url": settings.runtime.deepseek_base_url,
+            "qwen_configured": settings.runtime.qwen_configured,
+            "qwen_model": settings.runtime.qwen_model,
+            "qwen_base_url": settings.runtime.qwen_base_url,
         }
         if check_api:
-            from course_rag.generation.deepseek import DeepSeekGenerator
+            from course_rag.generation.qwen import QwenGenerator
 
-            result["deepseek_check"] = DeepSeekGenerator(settings).check_connection()
+            result["qwen_check"] = QwenGenerator(settings).check_connection()
         if as_json:
             typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
             return
@@ -80,12 +80,12 @@ def doctor(
         typer.echo(f"- Embedding：{result['embedding_model']}")
         typer.echo(f"- 默认检索：{result['default_retrieval_strategy']}")
         typer.echo(
-            "- DeepSeek：已配置（密钥已隐藏）"
-            if result["deepseek_configured"]
-            else "- DeepSeek：未配置；本地检索与评估仍可使用"
+            "- Qwen：已配置（密钥已隐藏）"
+            if result["qwen_configured"]
+            else "- Qwen：未配置；本地检索与评估仍可使用"
         )
-        if "deepseek_check" in result:
-            typer.echo(f"- API 检查：{result['deepseek_check']}")
+        if "qwen_check" in result:
+            typer.echo(f"- API 检查：{result['qwen_check']}")
 
     _safe_run(run)
 
@@ -143,10 +143,10 @@ def query_command(
     config: Annotated[Path, typer.Option("--config")] = DEFAULT_CONFIG_PATH,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Retrieve course material and ask DeepSeek for a grounded answer."""
+    """Retrieve course material and ask Qwen for a grounded answer."""
 
     def run() -> None:
-        from course_rag.generation.deepseek import DeepSeekGenerator
+        from course_rag.generation.qwen import QwenGenerator
         from course_rag.generation.service import QAService
         from course_rag.models import QARequest
         from course_rag.runtime import build_runtime
@@ -155,7 +155,7 @@ def query_command(
         runtime = build_runtime(settings)
         response = QAService(
             runtime.select(strategy),
-            DeepSeekGenerator(settings),
+            QwenGenerator(settings),
         ).answer(QARequest(question=question, strategy=strategy, top_k=top_k))
         if as_json:
             typer.echo(response.model_dump_json(indent=2))
@@ -187,7 +187,7 @@ def evaluate_command(
     config: Annotated[Path, typer.Option("--config")] = DEFAULT_CONFIG_PATH,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Run deterministic retrieval evaluation without calling DeepSeek."""
+    """Run deterministic retrieval evaluation without calling Qwen."""
 
     def run() -> None:
         from course_rag.evaluation.dataset import load_evaluation_dataset
@@ -308,13 +308,13 @@ def evaluate_answers_command(
     config: Annotated[Path, typer.Option("--config")] = DEFAULT_CONFIG_PATH,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
-    """Evaluate sourced answers and refusals; calls DeepSeek once per question."""
+    """Evaluate sourced answers and refusals; calls Qwen once per question."""
 
     def run() -> None:
         from course_rag.evaluation.answer_runner import run_answer_evaluation
         from course_rag.evaluation.dataset import load_evaluation_dataset
         from course_rag.evaluation.reporting import write_answer_evaluation_report
-        from course_rag.generation.deepseek import DeepSeekGenerator
+        from course_rag.generation.qwen import QwenGenerator
         from course_rag.generation.service import QAService
         from course_rag.runtime import build_runtime
 
@@ -323,7 +323,7 @@ def evaluate_answers_command(
         items = load_evaluation_dataset(dataset)
         service = QAService(
             runtime.select(strategy),
-            DeepSeekGenerator(settings),
+            QwenGenerator(settings),
         )
         result = run_answer_evaluation(service, items, strategy, top_k)
         paths = write_answer_evaluation_report(
@@ -332,7 +332,7 @@ def evaluate_answers_command(
             runtime.built_index.manifest.corpus_id,
             run_config={
                 "dataset": str(dataset.resolve()),
-                "model": settings.runtime.deepseek_model,
+                "model": settings.runtime.qwen_model,
                 "chunk_size": settings.chunking.chunk_size,
                 "chunk_overlap": settings.chunking.chunk_overlap,
                 "embedding_model": settings.embedding.model_name,

@@ -14,5 +14,5 @@ if (-not (Test-Path -LiteralPath ".env")) {
     Copy-Item -LiteralPath ".env.example" -Destination ".env"
 }
 
-Write-Host "安装完成。请在 .env 中填写 DEEPSEEK_API_KEY。"
+Write-Host "安装完成。请在 .env 中填写 DASHSCOPE_API_KEY。"
 Write-Host "启动界面：.\scripts\run_app.ps1"
