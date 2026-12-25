@@ -42,9 +42,9 @@ Course-Materials-RAG-System/
 
 | 变量 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `DEEPSEEK_API_KEY` | 问答时 | 无 | DeepSeek API Key |
-| `DEEPSEEK_MODEL` | 否 | `deepseek-chat` | 可用模型名称 |
-| `DEEPSEEK_BASE_URL` | 否 | 官方兼容地址 | API 地址 |
+| `DASHSCOPE_API_KEY` | 问答时 | 无 | 阿里云百炼 API Key |
+| `QWEN_MODEL` | 否 | `qwen4-max` | 可用模型名称 |
+| `QWEN_BASE_URL` | 否 | 百炼北京地域兼容地址 | OpenAI 兼容 API 地址 |
 | `COURSE_RAG_LOG_LEVEL` | 否 | `INFO` | 日志级别 |
 | `HF_HOME` | 否 | 用户缓存目录 | 模型缓存 |
 
@@ -197,9 +197,9 @@ class Retriever(Protocol):
 4. 同分时按最佳单路排名和 `chunk_id` 排序，保证确定性。
 5. 返回前 `top_k`。
 
-## 9. DeepSeek 生成
+## 9. Qwen4-Max 生成
 
-`python -m course_rag.cli doctor` 检查 Key、模型、接口和最小请求，并区分认证、余额、限流、网络和模型名称错误。
+`python -m course_rag.cli doctor` 检查 Key、模型、接口和最小请求，并区分认证、模型未开通、额度、限流、网络和模型名称错误。生成端通过 LangChain `ChatOpenAI` 调用阿里云百炼兼容接口，并设置 `enable_thinking=false`，减少课程 RAG 的延迟和 Token 消耗。
 
 核心 Prompt：
 
@@ -295,7 +295,7 @@ data/outputs/<answer_run_id>/
 
 ## 12. 页面与 CLI
 
-Streamlit 提供资料管理、RAG 问答、检索评估三个页面。侧边栏显示当前语料、DeepSeek 状态、检索策略和 Top-K。
+Streamlit 提供资料管理、RAG 问答、检索评估三个页面。侧边栏显示当前语料、Qwen 状态、检索策略和 Top-K。
 
 CLI：
 
@@ -341,7 +341,7 @@ course-rag evaluate-answers --dataset data/evaluation/questions.jsonl
 - 小型样例资料从解析到索引。
 - 从索引执行三种检索。
 - 固定假数据运行评估并核对报告。
-- Mock DeepSeek 完成问答，不消耗真实额度。
+- Mock Qwen 完成问答，不消耗真实额度。
 - Mock 完整回答验收，核对来源覆盖率、拒答率和导出文件。
 
 ### 14.3 手工验收
@@ -358,7 +358,7 @@ course-rag evaluate-answers --dataset data/evaluation/questions.jsonl
   → 索引清单和向量索引
   → BM25 和混合检索
   → 检索评估
-  → DeepSeek 问答
+  → Qwen4-Max 问答
   → CLI
   → Streamlit
   → 集成测试与复现验收

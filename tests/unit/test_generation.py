@@ -1,8 +1,8 @@
 from langchain_core.messages import AIMessage
 
 from course_rag.config import load_config
-from course_rag.generation.deepseek import DeepSeekGenerator
 from course_rag.generation.prompts import build_context, build_user_prompt
+from course_rag.generation.qwen import QwenGenerator
 from course_rag.generation.service import REFUSAL_TEXT, QAService
 from course_rag.models import Chunk, GenerationResult, QARequest, RetrievalResult
 
@@ -47,6 +47,13 @@ class FakeChatModel:
         return AIMessage(content=self.content)
 
 
+class CapturingChatModel:
+    kwargs = {}
+
+    def __init__(self, **kwargs) -> None:
+        type(self).kwargs = kwargs
+
+
 def test_prompt_contains_numbered_source_and_location() -> None:
     context, citations = build_context([make_result()])
     prompt, _ = build_user_prompt("TCP 如何建立连接？", [make_result()])
@@ -77,11 +84,11 @@ def test_qa_service_returns_system_generated_citations() -> None:
     assert response.model_name == "mock"
 
 
-def test_deepseek_adapter_accepts_injected_client(monkeypatch) -> None:
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+def test_qwen_adapter_accepts_injected_client(monkeypatch) -> None:
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
     config = load_config()
     client = FakeChatModel()
-    generator = DeepSeekGenerator(config, client=client)
+    generator = QwenGenerator(config, client=client)
 
     result = generator.generate("问题", [make_result()])
 
@@ -89,6 +96,18 @@ def test_deepseek_adapter_accepts_injected_client(monkeypatch) -> None:
     assert len(client.messages) == 2
 
 
-def test_deepseek_error_classification() -> None:
-    assert "余额不足" in DeepSeekGenerator._friendly_error(Exception("402 insufficient balance"))
-    assert "API Key" in DeepSeekGenerator._friendly_error(Exception("401 authentication"))
+def test_qwen_adapter_uses_dashscope_compatible_defaults(monkeypatch) -> None:
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setattr("course_rag.generation.qwen.ChatOpenAI", CapturingChatModel)
+
+    QwenGenerator(load_config())
+
+    assert CapturingChatModel.kwargs["model"] == "qwen4-max"
+    assert str(CapturingChatModel.kwargs["base_url"]).endswith("/compatible-mode/v1")
+    assert CapturingChatModel.kwargs["extra_body"] == {"enable_thinking": False}
+
+
+def test_qwen_error_classification() -> None:
+    assert "余额不足" in QwenGenerator._friendly_error(Exception("402 insufficient balance"))
+    assert "API Key" in QwenGenerator._friendly_error(Exception("401 authentication"))
+    assert "尚未开通" in QwenGenerator._friendly_error(Exception("403 AccessDenied"))

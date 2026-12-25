@@ -155,7 +155,7 @@ def test_evaluate_answers_command_uses_mocked_generator(
 
     settings = SimpleNamespace(
         paths=SimpleNamespace(output_dir=tmp_path / "outputs"),
-        runtime=SimpleNamespace(deepseek_model="mock"),
+        runtime=SimpleNamespace(qwen_model="mock"),
         chunking=SimpleNamespace(chunk_size=400, chunk_overlap=80),
         embedding=SimpleNamespace(model_name="mock-embedding"),
     )
@@ -166,7 +166,7 @@ def test_evaluate_answers_command_uses_mocked_generator(
     monkeypatch.setattr("course_rag.cli.load_config", lambda config: settings)
     monkeypatch.setattr("course_rag.runtime.build_runtime", lambda config: runtime)
     monkeypatch.setattr(
-        "course_rag.generation.deepseek.DeepSeekGenerator",
+        "course_rag.generation.qwen.QwenGenerator",
         lambda config: object(),
     )
     monkeypatch.setattr(

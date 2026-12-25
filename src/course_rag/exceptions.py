@@ -29,8 +29,8 @@ class IndexConfigurationMismatchError(CourseRAGError):
     """Raised when an index was built with incompatible settings."""
 
 
-class DeepSeekUnavailableError(CourseRAGError):
-    """Raised when DeepSeek cannot serve a generation request."""
+class QwenUnavailableError(CourseRAGError):
+    """Raised when Alibaba Cloud Model Studio cannot serve a Qwen request."""
 
 
 class EvaluationDatasetError(CourseRAGError):

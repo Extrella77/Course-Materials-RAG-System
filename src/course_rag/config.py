@@ -83,14 +83,14 @@ class RuntimeSettings(BaseSettings):
         extra="ignore",
     )
 
-    deepseek_api_key: str | None = None
-    deepseek_model: str = "deepseek-chat"
-    deepseek_base_url: str = "https://api.deepseek.com"
+    dashscope_api_key: str | None = None
+    qwen_model: str = "qwen4-max"
+    qwen_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     course_rag_log_level: str = "INFO"
 
     @property
-    def deepseek_configured(self) -> bool:
-        return bool(self.deepseek_api_key and self.deepseek_api_key.strip())
+    def qwen_configured(self) -> bool:
+        return bool(self.dashscope_api_key and self.dashscope_api_key.strip())
 
 
 class AppConfig(BaseModel):

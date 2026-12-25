@@ -1,6 +1,6 @@
 # Course Materials RAG System
 
-基于 LangChain 的中文课程资料 RAG 问答系统及检索效果评估。系统在 Windows 个人电脑本地完成资料解析、Embedding、索引、检索和评估，仅在生成答案时调用 DeepSeek。
+基于 LangChain 的中文课程资料 RAG 问答系统及检索效果评估。系统在 Windows 个人电脑本地完成资料解析、Embedding、索引、检索和评估，仅在生成答案时调用阿里云百炼 Qwen4-Max。
 
 ## 已实现能力
 
@@ -8,7 +8,7 @@
 - 中文清洗、可配置切分和稳定片段 ID。
 - BGE 中文本地 Embedding 与 Chroma 持久化索引。
 - 向量检索、BM25Plus 和 RRF 混合检索。
-- DeepSeek 有依据回答、来源引用和资料不足拒答。
+- Qwen4-Max 有依据回答、来源引用和资料不足拒答。
 - JSONL 测试集批量评估。
 - Hit Rate@K、Recall@K、MRR@K、平均和 P95 耗时。
 - 有来源答案比例、资料外问题拒答率和问答总耗时验收。
@@ -36,7 +36,7 @@
 - `data/source/` 下的 PDF、DOCX、TXT 课程资料。
 - 用户输入的中文问题。
 - JSONL 评估集，每条记录包含问题、标准答案和相关来源标注。
-- `.env` 中的 DeepSeek 配置及 `config/default.yaml` 中的检索参数。
+- `.env` 中的 Qwen 配置及 `config/default.yaml` 中的检索参数。
 
 输出：
 
@@ -51,7 +51,7 @@
 - Python 3.11 或 3.12，推荐 3.12。
 - 首次安装依赖约占用数 GB，主要来自 PyTorch。
 - 首次构建索引需要联网下载 `BAAI/bge-small-zh-v1.5`，后续可离线运行。
-- DeepSeek API Key 仅在生成答案时需要，检索与评估不消耗 DeepSeek 额度。
+- 阿里云百炼 API Key 仅在生成答案时需要，检索与评估不消耗 Qwen 额度。
 
 Windows 未开启开发者模式时，Hugging Face 可能提示无法使用符号链接。这不会阻止运行，只会增加模型缓存占用。
 
@@ -73,15 +73,17 @@ Copy-Item .env.example .env
 .\scripts\setup.ps1
 ```
 
-在 `.env` 中填写 DeepSeek Key：
+在 `.env` 中填写阿里云百炼 Key：
 
 ```dotenv
-DEEPSEEK_API_KEY=你的密钥
-DEEPSEEK_MODEL=deepseek-chat
-DEEPSEEK_BASE_URL=https://api.deepseek.com
+DASHSCOPE_API_KEY=你的密钥
+QWEN_MODEL=qwen4-max
+QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 ```
 
 真实 `.env` 已被 Git 忽略，不会提交到仓库。
+
+使用前还需在阿里云百炼控制台开通 `qwen4-max`。项目默认关闭模型思考模式，以降低课程 RAG 的响应时间和 Token 消耗；免费额度、有效期和是否产生费用以控制台显示为准。
 
 ## 运行示例
 
@@ -96,19 +98,19 @@ Copy-Item data\samples\*.txt data\source\
 ### 2. 环境检查
 
 ```powershell
-.\.venv\Scripts\course-rag.exe doctor
+.\.venv\Scripts\python.exe -m course_rag.cli doctor
 ```
 
-测试 DeepSeek 连通性会消耗少量额度，需要显式执行：
+测试 Qwen 连通性会消耗少量额度，需要显式执行：
 
 ```powershell
-.\.venv\Scripts\course-rag.exe doctor --check-api
+.\.venv\Scripts\python.exe -m course_rag.cli doctor --check-api
 ```
 
 ### 3. 构建知识库
 
 ```powershell
-.\.venv\Scripts\course-rag.exe index
+.\.venv\Scripts\python.exe -m course_rag.cli index
 ```
 
 文件内容和配置未变化时会直接复用现有索引。
@@ -116,13 +118,13 @@ Copy-Item data\samples\*.txt data\source\
 ### 4. 提问
 
 ```powershell
-.\.venv\Scripts\course-rag.exe query "TCP 为什么需要三次握手？" --strategy hybrid --top-k 3
+.\.venv\Scripts\python.exe -m course_rag.cli query "TCP 为什么需要三次握手？" --strategy hybrid --top-k 3
 ```
 
 ### 5. 评估
 
 ```powershell
-.\.venv\Scripts\course-rag.exe evaluate `
+.\.venv\Scripts\python.exe -m course_rag.cli evaluate `
   --dataset data/evaluation/sample_questions.jsonl `
   --strategy hybrid `
   --top-k 3
@@ -133,7 +135,7 @@ Copy-Item data\samples\*.txt data\source\
 一键比较向量、BM25Plus 和 RRF 混合检索：
 
 ```powershell
-.\.venv\Scripts\course-rag.exe compare `
+.\.venv\Scripts\python.exe -m course_rag.cli compare `
   --dataset data/evaluation/sample_questions.jsonl `
   --top-k 3
 ```
@@ -143,7 +145,7 @@ Copy-Item data\samples\*.txt data\source\
 批量验证答案来源和资料外问题拒答行为：
 
 ```powershell
-.\.venv\Scripts\course-rag.exe evaluate-answers `
+.\.venv\Scripts\python.exe -m course_rag.cli evaluate-answers `
   --dataset data/evaluation/sample_questions.jsonl `
   --strategy hybrid `
   --top-k 3
@@ -151,12 +153,12 @@ Copy-Item data\samples\*.txt data\source\
 
 该命令会为评估集中的每个问题执行一次完整问答，并生成
 `answer_summary.json`、`answer_summary.csv`、`answer_results.csv` 和
-`run_config.json`。运行前需要在本机配置有效的 DeepSeek Key。
+`run_config.json`。运行前需要在本机配置有效的阿里云百炼 Key。
 
 ### 6. 启动图形界面
 
 ```powershell
-.\.venv\Scripts\streamlit.exe run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 也可以执行：
@@ -201,7 +203,7 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 .\scripts\validate_sample.ps1
 ```
 
-该脚本依次运行代码规范、自动化测试、依赖检查、环境检查、样例建库和三种检索对比，不需要 DeepSeek API Key。
+该脚本依次运行代码规范、自动化测试、依赖检查、环境检查、样例建库和三种检索对比，不需要阿里云百炼 API Key。
 
 ## 验收标准
 

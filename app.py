@@ -11,7 +11,7 @@ from course_rag.config import PROJECT_ROOT, get_config
 from course_rag.evaluation.dataset import load_evaluation_dataset
 from course_rag.evaluation.reporting import write_comparison_report, write_evaluation_report
 from course_rag.evaluation.runner import run_retrieval_evaluation
-from course_rag.generation.deepseek import DeepSeekGenerator
+from course_rag.generation.qwen import QwenGenerator
 from course_rag.generation.service import QAService
 from course_rag.models import QARequest
 from course_rag.runtime import RuntimeComponents, build_runtime
@@ -37,7 +37,7 @@ def save_uploaded_files(uploaded_files) -> int:
 
 
 st.title("基于 LangChain 的课程资料 RAG 问答与检索评估")
-st.caption("本地解析、Embedding、检索和评估；DeepSeek 仅用于生成最终答案。")
+st.caption("本地解析、Embedding、检索和评估；Qwen4-Max 仅用于生成最终答案。")
 
 with st.sidebar:
     st.subheader("运行配置")
@@ -46,7 +46,7 @@ with st.sidebar:
     st.write(f"切片：{config.chunking.chunk_size} / 重叠 {config.chunking.chunk_overlap}")
     st.write(f"Embedding：`{config.embedding.model_name}`")
     st.write(
-        "DeepSeek：已配置" if config.runtime.deepseek_configured else "DeepSeek：未配置"
+        "Qwen：已配置" if config.runtime.qwen_configured else "Qwen：未配置"
     )
     runtime = current_runtime()
     if runtime:
@@ -99,13 +99,13 @@ with tab_qa:
         runtime = current_runtime()
         if runtime is None:
             st.warning("请先构建知识库。")
-        elif not config.runtime.deepseek_configured:
-            st.warning("请在 .env 中配置 DEEPSEEK_API_KEY；本地检索评估不受影响。")
+        elif not config.runtime.qwen_configured:
+            st.warning("请在 .env 中配置 DASHSCOPE_API_KEY；本地检索评估不受影响。")
         else:
             try:
                 with st.spinner("正在检索并生成答案……"):
                     response = QAService(
-                        runtime.select(strategy), DeepSeekGenerator(config)
+                        runtime.select(strategy), QwenGenerator(config)
                     ).answer(QARequest(question=question, strategy=strategy, top_k=top_k))
                 st.markdown(response.answer)
                 st.caption(

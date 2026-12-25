@@ -13,10 +13,11 @@ def test_version_command() -> None:
 
 
 def test_doctor_json_does_not_expose_secret(monkeypatch) -> None:
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "super-secret-value")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "super-secret-value")
 
     result = runner.invoke(app, ["doctor", "--json"])
 
     assert result.exit_code == 0
-    assert '"deepseek_configured": true' in result.stdout
+    assert '"qwen_configured": true' in result.stdout
+    assert '"qwen_model": "qwen4-max"' in result.stdout
     assert "super-secret-value" not in result.stdout
