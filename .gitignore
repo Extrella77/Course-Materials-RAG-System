@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Environment and secrets
+.env
+!.env.example
+
+# Local data and model artifacts
+data/source/*
+!data/source/.gitkeep
+data/indexes/*
+!data/indexes/.gitkeep
+data/outputs/*
+!data/outputs/.gitkeep
+.cache/
+models/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
