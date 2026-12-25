@@ -9,7 +9,7 @@ import streamlit as st
 
 from course_rag.config import PROJECT_ROOT, get_config
 from course_rag.evaluation.dataset import load_evaluation_dataset
-from course_rag.evaluation.reporting import write_evaluation_report
+from course_rag.evaluation.reporting import write_comparison_report, write_evaluation_report
 from course_rag.evaluation.runner import run_retrieval_evaluation
 from course_rag.generation.deepseek import DeepSeekGenerator
 from course_rag.generation.service import QAService
@@ -128,6 +128,7 @@ with tab_evaluation:
         "评估集路径",
         value=str(PROJECT_ROOT / "data/evaluation/sample_questions.jsonl"),
     )
+    compare_all = st.checkbox("同时比较向量、BM25Plus 和混合检索", value=True)
     if st.button("运行评估", type="primary"):
         runtime = current_runtime()
         if runtime is None:
@@ -136,32 +137,65 @@ with tab_evaluation:
             try:
                 with st.spinner("正在批量检索并计算指标……"):
                     items = load_evaluation_dataset(Path(dataset_path))
-                    result = run_retrieval_evaluation(
-                        runtime.select(strategy), items, strategy, top_k
+                    run_config = {
+                        "dataset": dataset_path,
+                        "chunk_size": config.chunking.chunk_size,
+                        "chunk_overlap": config.chunking.chunk_overlap,
+                    }
+                    if compare_all:
+                        strategies = ("vector", "bm25", "hybrid")
+                        results = [
+                            run_retrieval_evaluation(
+                                runtime.select(item_strategy),
+                                items,
+                                item_strategy,
+                                top_k,
+                            )
+                            for item_strategy in strategies
+                        ]
+                        paths = write_comparison_report(
+                            results,
+                            config.paths.output_dir,
+                            runtime.built_index.manifest.corpus_id,
+                            run_config=run_config,
+                        )
+                    else:
+                        result = run_retrieval_evaluation(
+                            runtime.select(strategy), items, strategy, top_k
+                        )
+                        paths = write_evaluation_report(
+                            result,
+                            config.paths.output_dir,
+                            runtime.built_index.manifest.corpus_id,
+                            run_config=run_config,
+                        )
+
+                if compare_all:
+                    summaries = [result.summary.model_dump() for result in results]
+                    st.dataframe(summaries, use_container_width=True)
+                    st.success(f"三种策略对比报告已保存：{paths['output_dir']}")
+                    st.download_button(
+                        "下载对比汇总 CSV",
+                        data=paths["summary_csv"].read_bytes(),
+                        file_name="comparison_summary.csv",
+                        mime="text/csv",
                     )
-                    paths = write_evaluation_report(
-                        result,
-                        config.paths.output_dir,
-                        runtime.built_index.manifest.corpus_id,
-                        run_config={
-                            "dataset": dataset_path,
-                            "chunk_size": config.chunking.chunk_size,
-                            "chunk_overlap": config.chunking.chunk_overlap,
-                        },
+                else:
+                    summary = result.summary
+                    metric_columns = st.columns(4)
+                    metric_columns[0].metric("Hit Rate", f"{summary.hit_rate:.3f}")
+                    metric_columns[1].metric("Recall", f"{summary.recall:.3f}")
+                    metric_columns[2].metric("MRR", f"{summary.mrr:.3f}")
+                    metric_columns[3].metric(
+                        "平均耗时", f"{summary.average_latency_ms:.1f} ms"
                     )
-                summary = result.summary
-                metric_columns = st.columns(4)
-                metric_columns[0].metric("Hit Rate", f"{summary.hit_rate:.3f}")
-                metric_columns[1].metric("Recall", f"{summary.recall:.3f}")
-                metric_columns[2].metric("MRR", f"{summary.mrr:.3f}")
-                metric_columns[3].metric("平均耗时", f"{summary.average_latency_ms:.1f} ms")
-                st.dataframe([record.model_dump() for record in result.records])
-                st.success(f"报告已保存：{paths['output_dir']}")
-                st.download_button(
-                    "下载问题级 CSV",
-                    data=paths["item_csv"].read_bytes(),
-                    file_name="item_results.csv",
-                    mime="text/csv",
-                )
+                    st.dataframe([record.model_dump() for record in result.records])
+                    st.success(f"报告已保存：{paths['output_dir']}")
+                    st.download_button(
+                        "下载问题级 CSV",
+                        data=paths["item_csv"].read_bytes(),
+                        file_name="item_results.csv",
+                        mime="text/csv",
+                    )
             except Exception as exc:
                 st.error(str(exc))

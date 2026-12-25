@@ -129,6 +129,16 @@ Copy-Item data\samples\*.txt data\source\
 
 报告写入 `data/outputs/<run_id>/`。
 
+一键比较向量、BM25Plus 和 RRF 混合检索：
+
+```powershell
+.\.venv\Scripts\course-rag.exe compare `
+  --dataset data/evaluation/sample_questions.jsonl `
+  --top-k 3
+```
+
+该命令在同一语料、同一问题集和同一 Top-K 下运行三种策略，生成统一的对比 CSV、JSON、问题级明细和 HTML 图表。
+
 ### 6. 启动图形界面
 
 ```powershell
@@ -169,6 +179,14 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 ```
 
 当前自动化测试覆盖配置、加载器、切分、索引、三种检索、Prompt、引用、拒答、指标和报告。
+
+从仓库示例资料执行完整的离线样例验收：
+
+```powershell
+.\scripts\validate_sample.ps1
+```
+
+该脚本依次运行代码规范、自动化测试、依赖检查、环境检查、样例建库和三种检索对比，不需要 DeepSeek API Key。
 
 ## 验收标准
 

@@ -229,5 +229,70 @@ def evaluate_command(
     _safe_run(run)
 
 
+@app.command("compare")
+def compare_command(
+    dataset: Annotated[
+        Path,
+        typer.Option("--dataset", help="JSONL 评估集。"),
+    ] = Path("data/evaluation/sample_questions.jsonl"),
+    top_k: Annotated[int, typer.Option("--top-k", min=1, max=20)] = 3,
+    config: Annotated[Path, typer.Option("--config")] = DEFAULT_CONFIG_PATH,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Compare vector, BM25Plus, and hybrid retrieval in one report."""
+
+    def run() -> None:
+        from course_rag.evaluation.dataset import load_evaluation_dataset
+        from course_rag.evaluation.reporting import write_comparison_report
+        from course_rag.evaluation.runner import run_retrieval_evaluation
+        from course_rag.runtime import build_runtime
+
+        settings = load_config(config)
+        runtime = build_runtime(settings)
+        items = load_evaluation_dataset(dataset)
+        strategies = ("vector", "bm25", "hybrid")
+        results = [
+            run_retrieval_evaluation(
+                runtime.select(strategy),
+                items,
+                strategy,
+                top_k,
+            )
+            for strategy in strategies
+        ]
+        paths = write_comparison_report(
+            results,
+            settings.paths.output_dir,
+            runtime.built_index.manifest.corpus_id,
+            run_config={
+                "dataset": str(dataset.resolve()),
+                "chunk_size": settings.chunking.chunk_size,
+                "chunk_overlap": settings.chunking.chunk_overlap,
+                "embedding_model": settings.embedding.model_name,
+            },
+        )
+        summaries = [result.summary.model_dump() for result in results]
+        if as_json:
+            typer.echo(
+                json.dumps(
+                    {"summaries": summaries, "output_dir": str(paths["output_dir"])},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return
+
+        for summary in results:
+            metrics = summary.summary
+            typer.echo(
+                f"{metrics.strategy}: Hit Rate={metrics.hit_rate:.3f}; "
+                f"Recall={metrics.recall:.3f}; MRR={metrics.mrr:.3f}; "
+                f"平均耗时={metrics.average_latency_ms:.2f} ms"
+            )
+        typer.echo(f"对比报告目录：{paths['output_dir']}")
+
+    _safe_run(run)
+
+
 if __name__ == "__main__":
     app()
