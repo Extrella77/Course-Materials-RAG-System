@@ -37,3 +37,73 @@ def test_splitter_id_changes_with_parameters() -> None:
     large = split_source_units([unit], chunk_size=12, chunk_overlap=2)
 
     assert small[0].chunk_id != large[0].chunk_id
+
+
+def test_splitter_joins_consecutive_docx_paragraphs_with_range() -> None:
+    units = [
+        SourceUnit(
+            text=text,
+            file_name="网络答案.docx",
+            file_hash="docx123",
+            source_type="docx",
+            paragraph=number,
+        )
+        for number, text in [
+            (10, "为什么 TCP 建立连接时需要三次握手？"),
+            (11, "答："),
+            (12, "三次握手用于确认双方收发能力并协商初始序列号。"),
+        ]
+    ]
+
+    chunks = split_source_units(units, chunk_size=100, chunk_overlap=20)
+    repeated = split_source_units(units, chunk_size=100, chunk_overlap=20)
+
+    assert len(chunks) == 1
+    assert "为什么 TCP" in chunks[0].text
+    assert "确认双方收发能力" in chunks[0].text
+    assert chunks[0].paragraph == 10
+    assert chunks[0].metadata["paragraph_start"] == 10
+    assert chunks[0].metadata["paragraph_end"] == 12
+    assert chunks[0].locator == "第 10–12 段"
+    assert chunks[0].chunk_id == repeated[0].chunk_id
+
+
+def test_splitter_does_not_join_different_files_or_pdf_pages() -> None:
+    units = [
+        SourceUnit(
+            text="甲文件内容",
+            file_name="甲.txt",
+            file_hash="file-a",
+            source_type="txt",
+            paragraph=1,
+        ),
+        SourceUnit(
+            text="乙文件内容",
+            file_name="乙.txt",
+            file_hash="file-b",
+            source_type="txt",
+            paragraph=1,
+        ),
+        SourceUnit(
+            text="PDF 第一页",
+            file_name="讲义.pdf",
+            file_hash="pdf-1",
+            source_type="pdf",
+            page=1,
+        ),
+        SourceUnit(
+            text="PDF 第二页",
+            file_name="讲义.pdf",
+            file_hash="pdf-1",
+            source_type="pdf",
+            page=2,
+        ),
+    ]
+
+    chunks = split_source_units(units, chunk_size=100, chunk_overlap=20)
+
+    assert [chunk.file_name for chunk in chunks] == ["甲.txt", "乙.txt", "讲义.pdf", "讲义.pdf"]
+    assert chunks[0].text == "甲文件内容"
+    assert chunks[1].text == "乙文件内容"
+    assert chunks[2].page == 1
+    assert chunks[3].page == 2

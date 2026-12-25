@@ -45,10 +45,11 @@ def test_build_reuse_and_retrieve_index(tmp_path: Path) -> None:
 
     assert first.reused is False
     assert second.reused is True
-    assert first.manifest.chunk_count == 2
+    assert first.manifest.chunk_count == 1
     results = VectorRetriever(second.vector_store).retrieve("计算机网络", top_k=1)
     assert results[0].chunk.file_name == "课程.txt"
     assert "网络" in results[0].chunk.text
+    assert results[0].chunk.locator == "第 1–2 段"
 
 
 def test_reuse_rejects_incomplete_chunk_store(tmp_path: Path) -> None:

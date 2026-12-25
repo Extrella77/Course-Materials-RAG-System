@@ -27,7 +27,7 @@ from course_rag.loaders.base import sha256_file
 from course_rag.loaders.registry import DocumentLoaderRegistry
 from course_rag.models import Chunk
 
-INDEX_FORMAT_VERSION = 2
+INDEX_FORMAT_VERSION = 3
 HNSW_SYNC_THRESHOLD = 100_000
 
 
