@@ -1,0 +1,19 @@
+paths:
+  source_dir: data/samples
+  index_dir: data/indexes
+  output_dir: data/outputs
+
+chunking:
+  chunk_size: 400
+  chunk_overlap: 80
+
+embedding:
+  model_name: BAAI/bge-small-zh-v1.5
+  normalize_embeddings: true
+  device: cpu
+
+retrieval:
+  strategy: hybrid
+  top_k: 3
+  candidate_k: 10
+  rrf_k: 60

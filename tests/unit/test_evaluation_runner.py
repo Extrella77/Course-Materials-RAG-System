@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from course_rag.evaluation.reporting import write_evaluation_report
+from course_rag.evaluation.reporting import write_comparison_report, write_evaluation_report
 from course_rag.evaluation.runner import run_retrieval_evaluation
 from course_rag.models import Chunk, EvaluationItem, RelevantSource, RetrievalResult
 
@@ -62,6 +62,32 @@ def test_report_writer_creates_reproducible_artifacts(tmp_path: Path) -> None:
     assert paths["item_csv"].is_file()
     assert paths["chart_html"].is_file()
     assert "corpus123" in paths["config_json"].read_text(encoding="utf-8")
+
+
+def test_comparison_report_combines_strategies(tmp_path: Path) -> None:
+    item = EvaluationItem(
+        id="q1",
+        question="TCP 如何建立连接？",
+        relevant_sources=[RelevantSource(file_name="网络.txt", keywords=["三次握手"])],
+    )
+    results = [
+        run_retrieval_evaluation(StaticRetriever(), [item], strategy, top_k=3)
+        for strategy in ("vector", "bm25", "hybrid")
+    ]
+
+    paths = write_comparison_report(
+        results,
+        output_root=tmp_path,
+        corpus_id="corpus123",
+        run_config={"dataset": "questions.jsonl"},
+    )
+
+    assert paths["summary_json"].is_file()
+    assert paths["summary_csv"].is_file()
+    assert paths["item_csv"].is_file()
+    assert paths["chart_html"].is_file()
+    assert "hybrid" in paths["summary_json"].read_text(encoding="utf-8")
+    assert "strategies" in paths["config_json"].read_text(encoding="utf-8")
 
 
 def test_sample_dataset_contains_twenty_answerable_questions() -> None:

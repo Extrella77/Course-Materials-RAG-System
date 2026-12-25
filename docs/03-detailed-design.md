@@ -163,11 +163,10 @@ sha256(file_hash + source_locator + chunk_index + chunk_size + overlap + text)
 data/indexes/<corpus_id>/
 ├─ manifest.json
 ├─ chunks.jsonl
-├─ chroma/
-└─ bm25.pkl
+└─ chroma/
 ```
 
-清单保存 schema 版本、语料 ID、创建时间、文件哈希、切片配置、Embedding 模型、片段数量和应用版本。BM25 文件只从本系统生成的索引目录加载，并核对清单。
+清单保存 schema 版本、语料 ID、创建时间、文件哈希、切片配置、Embedding 模型、片段数量和应用版本。BM25Plus 在运行时从已校验的 `chunks.jsonl` 确定性重建，避免加载不可信的 pickle 文件。
 
 ## 8. 检索
 
@@ -267,9 +266,10 @@ data/outputs/<run_id>/
 ├─ item_results.csv
 ├─ summary.csv
 ├─ summary.json
-├─ metrics_comparison.html
-└─ metrics_comparison.png
+└─ metrics.html
 ```
+
+`compare` 命令会额外生成 `comparison_summary.csv`、`comparison_summary.json`、`comparison_item_results.csv` 和 `metrics_comparison.html`。
 
 ## 12. 页面与 CLI
 
@@ -282,7 +282,7 @@ course-rag doctor
 course-rag index --source data/source
 course-rag query "问题" --strategy hybrid --top-k 3
 course-rag evaluate --dataset data/evaluation/questions.jsonl
-course-rag serve
+course-rag compare --dataset data/evaluation/questions.jsonl
 ```
 
 命令失败返回非零退出码，并支持 JSON 输出。
