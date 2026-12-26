@@ -10,6 +10,7 @@ from course_rag.models import GenerationResult, QARequest, QAResponse, Retrieval
 from course_rag.retrieval.base import Retriever
 
 REFUSAL_TEXT = "根据现有课程资料无法确定。"
+REFUSAL_MARKER = "根据现有课程资料无法确定"
 
 
 class Generator(Protocol):
@@ -41,7 +42,7 @@ class QAService:
         generation_start = perf_counter()
         generation = self.generator.generate(request.question, results)
         generation_latency_ms = (perf_counter() - generation_start) * 1000
-        answerable = REFUSAL_TEXT not in generation.answer
+        answerable = REFUSAL_MARKER not in generation.answer
         return QAResponse(
             question=request.question,
             answer=generation.answer,

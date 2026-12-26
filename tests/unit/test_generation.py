@@ -37,6 +37,14 @@ class StaticGenerator:
         return GenerationResult(answer="TCP 使用三次握手。[1]", model_name="mock")
 
 
+class RefusalGenerator:
+    def generate(self, question: str, results: list[RetrievalResult]) -> GenerationResult:
+        return GenerationResult(
+            answer="根据现有课程资料无法确定该问题的答案。",
+            model_name="mock",
+        )
+
+
 class FakeChatModel:
     def __init__(self, content="答案 [1]") -> None:
         self.content = content
@@ -82,6 +90,14 @@ def test_qa_service_returns_system_generated_citations() -> None:
     assert response.citations[0].file_name == "网络.pdf"
     assert response.citations[0].locator == "第 8 页"
     assert response.model_name == "mock"
+
+
+def test_qa_service_detects_refusal_without_exact_punctuation() -> None:
+    response = QAService(StaticRetriever([make_result()]), RefusalGenerator()).answer(
+        QARequest(question="资料不足的问题")
+    )
+
+    assert response.answerable is False
 
 
 def test_qwen_adapter_accepts_injected_client(monkeypatch) -> None:
