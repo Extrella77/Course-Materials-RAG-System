@@ -27,7 +27,7 @@
 - [x] M7 RAG 问答
 - [x] M8 检索效果评估
 - [x] M9 用户界面与系统集成
-- [ ] M10 使用真实课程资料完成最终验收
+- [x] M10 使用真实课程资料完成最终验收
 
 ## 输入与输出
 
@@ -207,6 +207,20 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 
 该脚本依次运行代码规范、自动化测试、依赖检查、环境检查、样例建库和三种检索对比，不需要阿里云百炼 API Key。
 
+使用四份真实资料执行最终验收：
+
+```powershell
+.\scripts\validate_real.ps1
+```
+
+如需同时调用 Qwen 验证答案来源和资料外拒答：
+
+```powershell
+.\scripts\validate_real.ps1 -WithAnswers
+```
+
+真实评估集位于 `data/evaluation/real_course_questions.jsonl`，包含 20 个可回答问题和 5 个资料外问题。课程原文件保留在本机，不提交 GitHub；脚本会检查四个预期文件是否存在。
+
 ## 验收标准
 
 | 指标 | 通过线 |
@@ -218,7 +232,7 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 | 资料外问题拒答率 | 不低于 0.80 |
 | 平均本地检索耗时 | 不超过 2 秒 |
 
-仓库示例资料的验证结果见 [验证报告](docs/05-validation-report.md)。示例集用于验证流程，最终验收应替换为真实课程资料和人工复核的问题集。
+2026 年 12 月 26 日真实资料最终验收结果：Hybrid Hit Rate@3 为 0.85、MRR@5 为 0.799、有来源答案比例 100%、资料外问题拒答率 100%，全部达到通过线。完整过程、资料指纹和三种检索对比见 [最终验收报告](docs/05-validation-report.md)。
 
 ## 文档
 
@@ -226,4 +240,4 @@ PDF 优先标注页码；DOCX 和 TXT 可以使用关键词或最终片段 ID。
 - [总体设计](docs/02-overall-design.md)
 - [详细设计](docs/03-detailed-design.md)
 - [项目里程碑](docs/04-milestones.md)
-- [验证报告](docs/05-validation-report.md)
+- [最终验收报告](docs/05-validation-report.md)
